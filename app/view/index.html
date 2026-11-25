@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Prism App Store</title>
-  <meta name="description" content="Every Prism app that verifies, listed and ordered by a model Lean proves.">
+  <meta name="description" content="Every Prism app that verifies, to find and open.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="prism.css">
   <script src="prism-ui.js"></script>
@@ -14,67 +14,19 @@
 </head>
 <body>
   <div data-slot="app">
-    <header data-slot="toolbar">
-      <div data-slot="brand" class="min-w-0">
-        <span data-slot="brand-mark" aria-hidden="true"><span data-slot="icon" data-icon="store"></span></span>
-        <h1 data-slot="brand-name" class="truncate">Prism App Store</h1>
-      </div>
-      <div class="flex items-center gap-3">
-        <div data-slot="input-group" class="hidden sm:flex w-xs">
-          <input data-slot="input-group-control" id="q" type="search" aria-label="Search apps" placeholder="Search apps" autocomplete="off" spellcheck="false">
-          <div data-slot="input-group-addon"><span data-slot="icon" data-icon="search" aria-hidden="true"></span></div>
-          <div data-slot="input-group-addon" data-align="inline-end"><kbd data-slot="kbd">/</kbd></div>
+    <main data-slot="page" class="grid gap-12 py-8 min-w-0" aria-busy="true" id="main">
+      <div data-slot="tabs" id="browse" class="min-w-0">
+        <div class="relative flex items-center gap-2 min-w-0" id="tab-row">
+          <div data-slot="tabs-list" data-variant="line" aria-label="Categories" id="categories" class="min-w-0"></div>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" id="more" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu" hidden><span id="more-label">More</span><span data-slot="icon" data-icon="chevron-down" aria-hidden="true"></span></button>
+          <div data-slot="card" id="more-menu" class="absolute right-0 top-10 z-overlay grid gap-1 p-2 shadow-overlay" role="menu" aria-labelledby="more" hidden></div>
         </div>
-        <span data-slot="badge" data-variant="success" data-tooltip="Which apps are listed, and their order, are the answers of this app's model, whose rules Lean's kernel proved">Proved model</span>
-      </div>
-    </header>
-
-    <main data-slot="page" class="grid gap-10 py-10" aria-busy="true" id="main">
-      <header data-slot="page-header">
-        <p data-slot="eyebrow" id="eyebrow">The Prism index</p>
-        <h2 class="font-display text-5xl font-semibold tracking-tight">Apps</h2>
-        <p id="sub" class="text-muted-foreground">Asking the model which apps to list…</p>
-      </header>
-
-      <div data-slot="input-group" class="sm:hidden">
-        <input data-slot="input-group-control" id="q-small" type="search" aria-label="Search apps" placeholder="Search apps" autocomplete="off" spellcheck="false">
-        <div data-slot="input-group-addon"><span data-slot="icon" data-icon="search" aria-hidden="true"></span></div>
+        <div id="panels"></div>
       </div>
 
-      <section id="hero" aria-label="Featured app"></section>
-
-      <section class="grid gap-5" aria-labelledby="all-title">
-        <div class="flex items-baseline justify-between gap-4">
-          <h2 id="all-title" class="text-xs font-medium uppercase tracking-caps text-muted-foreground">All apps</h2>
-          <span class="text-xs uppercase tracking-caps text-muted-foreground-subtle">Most starred first</span>
-        </div>
-        <ul id="grid" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 list-none p-0 m-0" aria-live="polite">
-          <li><div data-slot="skeleton" class="h-64 w-full" aria-hidden="true"></div></li>
-          <li><div data-slot="skeleton" class="h-64 w-full" aria-hidden="true"></div></li>
-          <li><div data-slot="skeleton" class="h-64 w-full" aria-hidden="true"></div></li>
-        </ul>
-      </section>
-
-      <aside data-slot="tip">
-        <span data-slot="icon" data-icon="shield-check" aria-hidden="true"></span>
-        <strong>How apps get here</strong>
-        <p id="note">Every app comes from the Prism registry's index. The model lists an app only when it declares examples and every one passes.</p>
-      </aside>
+      <section id="app" class="grid gap-8" hidden aria-labelledby="app-name"></section>
+      <div id="state" role="status" aria-live="polite"></div>
     </main>
   </div>
-
-  <dialog data-slot="sheet" data-side="right" id="detail" aria-labelledby="detail-title">
-    <div data-slot="dialog-header" class="flex items-start justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0">
-        <span id="detail-icon" class="shrink-0"></span>
-        <div class="min-w-0">
-          <h2 data-slot="dialog-title" id="detail-title" class="truncate">App</h2>
-          <p data-slot="dialog-description" id="detail-owner"></p>
-        </div>
-      </div>
-      <button data-slot="button" data-variant="ghost" data-size="icon-sm" type="button" data-close aria-label="Close"><span data-slot="icon" data-icon="x" aria-hidden="true"></span></button>
-    </div>
-    <div class="grid gap-6 overflow-y-auto" id="detail-body"></div>
-  </dialog>
 </body>
 </html>
