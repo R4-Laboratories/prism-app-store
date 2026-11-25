@@ -77,14 +77,15 @@ const icon = (app, size) => `<img src="${esc(app.icon)}" alt="" class="${size} r
 const title = (text) => `<h1 class="font-display text-4xl font-bold tracking-display">${esc(text)}</h1>`;
 const heading = (text) => `<h2 class="text-2xl font-display font-semibold tracking-tight">${esc(text)}</h2>`;
 
-// A row: the icon, the name and its line, and Open. The rest of the row opens its page.
+// A row: the icon, the name and its line, and Open. The rest of the row opens its page. The line always takes two
+// rows (reserved when shorter), so every row has the same shape.
 function row(app) {
   return `<div data-slot="item" role="listitem" class="items-start gap-3 px-0">
     <button type="button" class="flex flex-1 min-w-0 items-start gap-3 text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
       ${icon(app, 'size-16')}
       <span class="grid min-w-0 gap-1">
         <span class="text-base font-semibold text-pretty">${esc(app.name)}</span>
-        <span class="text-sm text-muted-foreground text-pretty">${esc(line(app))}</span>
+        <span class="text-sm text-muted-foreground text-pretty line-clamp-2 min-h-10">${esc(line(app))}</span>
       </span>
     </button>
     <div data-slot="item-actions" class="pt-3">${open(app)}</div>
@@ -217,7 +218,7 @@ document.addEventListener('focusin', (event) => { resting = !!event.target.close
 
 document.addEventListener('click', (event) => {
   const to = event.target.closest('[data-go]');
-  if (to) return go(to.dataset.go);
+  if (to) { event.preventDefault(); return go(to.dataset.go); }
   const dot = event.target.closest('[data-dot]');
   if (dot) return show(Number(dot.dataset.dot));
   if (event.target.closest('#back')) return back();
