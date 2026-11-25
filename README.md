@@ -33,8 +33,9 @@ index itself. `tools/catalog.mjs` reads the
 [Prism registry's index](https://registry.uor.foundation/index/current.json)
 the way `<prism-frame>` does (the pointer, then the snapshot it names, used only
 when its SHA-256 matches) and writes `app/view/catalog.js`, carrying each app's
-icon and card as data. That file is data only; the page asks the model about
-every app.
+icon as data, and the store's one line for it (`tools/taglines.json`, by its
+repository; an app with none shows its own first sentence). That file is data
+only; the page asks the model about every app.
 
 The index names no category, so the catalog reads one from each app's own name
 and first sentence (Finance, Games, Security and so on, else Utilities). An app

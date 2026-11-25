@@ -12,15 +12,17 @@
 // The page: categories in a sidebar (a select on a phone), Discover with one feature, three stories and every app,
 // a page per category, search, and an app's own page. Spacing steps by the golden ratio, near enough in the system's
 // scale: 8, 12, 20, 32 and 48 px (gap-2, 3, 5, 8, 12), each about 1.6 times the last; the feature splits 3 to 5.
-// Names and descriptions are never cut: a row says the app's first sentence whole, its page says all of it.
+// Nothing is cut: previews say an app's one line, whole, and its page says all it does.
 const { invoke } = globalThis.prism;
 const catalog = globalThis.catalog ?? { apps: [] };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const six = (n) => String(n).padStart(6, '0');
-// An app's opening sentence, whole: what it does and why one would open it, in the publisher's words.
+// An app's opening sentence, whole, in the publisher's words; and its line: the store's few plain words for what it
+// does for you (catalog tagline), else that sentence. Previews say the line; the app's own page says everything.
 const first = (s) => { const t = String(s ?? '').split(/(?<=\.)\s/)[0].trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const line = (app) => app.tagline || first(app.purpose);
 const byKey = new Map(catalog.apps.map((app) => [app.fingerprint, app]));
 // Each category's icon, written out whole: the build bundles only the icons it finds named in the page's files.
 const ICONS = {
@@ -75,14 +77,14 @@ const icon = (app, size) => `<img src="${esc(app.icon)}" alt="" class="${size} r
 const title = (text) => `<h1 class="font-display text-4xl font-bold tracking-display">${esc(text)}</h1>`;
 const heading = (text) => `<h2 class="text-2xl font-display font-semibold tracking-tight">${esc(text)}</h2>`;
 
-// A row: the icon, the name and the opening sentence, both whole, and Open. The rest of the row opens its page.
+// A row: the icon, the name and its line, and Open. The rest of the row opens its page.
 function row(app) {
   return `<div data-slot="item" role="listitem" class="items-start gap-3 px-0">
     <button type="button" class="flex flex-1 min-w-0 items-start gap-3 text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
       ${icon(app, 'size-16')}
       <span class="grid min-w-0 gap-1">
         <span class="text-base font-semibold text-pretty">${esc(app.name)}</span>
-        <span class="text-sm text-muted-foreground text-pretty">${esc(first(app.purpose))}</span>
+        <span class="text-sm text-muted-foreground text-pretty">${esc(line(app))}</span>
       </span>
     </button>
     <div data-slot="item-actions" class="pt-3">${open(app)}</div>
@@ -96,7 +98,7 @@ function feature(apps) {
       <div class="grid content-center gap-3 md:col-span-3">
         <p data-slot="eyebrow" class="text-brand">${esc(app.category)}</p>
         <h2 class="font-display text-4xl font-bold tracking-display text-balance">${esc(app.name)}</h2>
-        <p class="text-lg text-muted-foreground text-pretty">${esc(first(app.purpose))}</p>
+        <p class="text-lg text-muted-foreground text-pretty">${esc(line(app))}</p>
         <div class="pt-2">${open(app, 'default')}</div>
       </div>
       <button type="button" class="md:col-span-5 cursor-pointer" data-key="${esc(app.fingerprint)}" aria-label="${esc(app.name)}">
@@ -107,14 +109,17 @@ function feature(apps) {
   return `<section data-slot="card" class="p-8" aria-roledescription="carousel" aria-label="Featured" id="hero">${slides}${dots}</section>`;
 }
 
-// Three stories: the app's mark on a quiet panel, its category, name and opening sentence, all whole.
+// Three stories: the app's mark on a quiet panel, its category, name and line, and Open. The rest opens its page.
 function stories(apps) {
-  return `<div class="grid gap-8 md:grid-cols-3">${apps.map((app) => `<button type="button" class="grid gap-2 content-start text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
-      <span class="grid w-full aspect-video place-items-center rounded-xl bg-muted">${icon(app, 'size-16')}</span>
-      <p data-slot="eyebrow" class="pt-2">${esc(app.category)}</p>
-      <h3 class="text-xl font-semibold text-pretty">${esc(app.name)}</h3>
-      <p class="text-muted-foreground text-pretty">${esc(first(app.purpose))}</p>
-    </button>`).join('')}</div>`;
+  return `<div class="grid gap-8 md:grid-cols-3">${apps.map((app) => `<div class="grid gap-2 content-start">
+      <button type="button" class="grid gap-2 content-start text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
+        <span class="grid w-full aspect-video place-items-center rounded-xl bg-muted">${icon(app, 'size-16')}</span>
+        <p data-slot="eyebrow" class="pt-2">${esc(app.category)}</p>
+        <h3 class="text-xl font-semibold text-pretty">${esc(app.name)}</h3>
+        <p class="text-muted-foreground text-pretty">${esc(line(app))}</p>
+      </button>
+      <div class="pt-2">${open(app)}</div>
+    </div>`).join('')}</div>`;
 }
 
 // The sidebar and the phone's select: Discover, then every category with its icon. Where you are is marked.
@@ -149,7 +154,7 @@ function find(text) {
   $('view').innerHTML = `${title(`Results for “${text.trim()}”`)}${hits.length ? rows(hits) : '<div data-slot="empty"><h3>No app matches</h3><p>Try a name, a maker or what you want to do.</p></div>'}`;
 }
 
-// An app's own page: what it is, its facts in one line, all it says it does, its guarantee and its picture.
+// An app's own page: its line, its facts in one row, all it says it does, and its guarantee.
 let backTo = null;
 function openApp(app) {
   backTo = scrollY;
@@ -163,7 +168,7 @@ function openApp(app) {
       ${icon(app, 'size-24')}
       <div class="grid flex-1 gap-2 min-w-0">
         <h1 class="font-display text-4xl font-bold tracking-display text-balance">${esc(app.name)}</h1>
-        <p class="text-lg text-muted-foreground text-pretty">${esc(first(app.purpose))}</p>
+        <p class="text-lg text-muted-foreground text-pretty">${esc(line(app))}</p>
         <div class="flex items-center gap-3 pt-3">${open(app, 'default')}<span data-slot="status" data-tone="success">Verified</span></div>
       </div>
     </header>
@@ -175,7 +180,6 @@ function openApp(app) {
     </div>
     <section class="grid gap-3 max-w-prose">${heading('About')}<p class="text-muted-foreground text-pretty">${esc(app.purpose)}</p></section>
     ${app.proposition ? `<section class="grid gap-3 max-w-prose">${heading('Guarantee')}<p class="text-pretty">${esc(app.proposition)}</p></section>` : ''}
-    ${app.card ? `<img src="${esc(app.card)}" alt="${esc(app.name)}" class="w-full max-w-2xl aspect-video rounded-xl border object-cover">` : ''}
     ${app.repository ? `<p><a data-slot="button" data-variant="link" class="p-0" href="${esc(app.repository)}" target="_blank" rel="noopener">Source code<span data-slot="icon" data-icon="arrow-up-right" aria-hidden="true"></span></a></p>` : ''}`;
   scrollTo({ top: 0 });
   $('back').focus();

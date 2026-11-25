@@ -3,7 +3,7 @@
 // A View has no network wherever it runs, so the store cannot read the index
 // itself. This reads it here, the way <prism-frame> does: the pointer, then
 // the snapshot it names, used only if its SHA-256 is the one named. Each app's
-// icon and social card are carried as data: URLs so the View needs nothing from
+// icon is carried as a data: URL so the View needs nothing from
 // outside. The catalog is data only; which apps are listed, and in what order,
 // is the model's answer (app/src/Contract.lex.tex), asked by app/view/app.js.
 //
@@ -16,7 +16,8 @@ const POINTER = "https://registry.uor.foundation/index/current.json";
 const OUT = new URL("../app/view/catalog.js", import.meta.url);
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const ICON_MAXIMUM = 64 * 1024;
-const CARD_MAXIMUM = 160 * 1024;
+// The store's one line for each app (taglines.json), by its repository in lower case.
+const TAGLINES = JSON.parse(await readFile(new URL("./taglines.json", import.meta.url), "utf8"));
 const https = (u) => typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u);
 const nat = (n) => (Number.isInteger(n) && n >= 0 && n <= 999999 ? n : null);
 const text = (s, max) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -119,6 +120,7 @@ for (const app of index.apps ?? []) {
     address: text(app.address, 80),
     owner: text(app.owner, 60),
     purpose: text(app.purpose, 600),
+    tagline: text(https(app.repository) ? TAGLINES[app.repository.toLowerCase()] : "", 80),
     proposition: text(app.proposition, 400),
     live: app.live,
     repository: https(app.repository) ? app.repository : "",
@@ -129,7 +131,6 @@ for (const app of index.apps ?? []) {
     stars: nat(app.stars) ?? 0,
     // The template's own icon (…/icons/icon-192.png, as the holospace frame's TEMPLATE_ICON reads it) is no app's.
     icon: TEMPLATE_ICON.test(https(app.icon) ? new URL(app.icon).pathname : "") ? null : await image(app.icon, ICON_MAXIMUM),
-    card: await image(new URL("og.png", app.live).href, CARD_MAXIMUM),
   });
   apps.at(-1).category = categoryOf(apps.at(-1));
 }
@@ -143,4 +144,4 @@ const catalog = {
   apps,
 };
 await writeFile(OUT, `// Written by tools/catalog.mjs from the Prism registry's index. Do not edit; run it again.\nglobalThis.catalog = Object.freeze(${JSON.stringify(catalog)});\n`);
-console.log(`catalog: ${apps.length} apps from index ${pointer.sha256}, ${apps.filter((a) => a.card).length} cards, ${apps.filter((a) => a.icon).length} icons, ${catalog.rejected} rejected`);
+console.log(`catalog: ${apps.length} apps from index ${pointer.sha256}, ${apps.filter((a) => a.icon).length} icons, ${catalog.rejected} rejected`);
