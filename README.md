@@ -36,10 +36,12 @@ when its SHA-256 matches) and writes `app/view/catalog.js`, carrying each app's
 icon and card as data. That file is data only; the page asks the model about
 every app.
 
-`.github/workflows/catalog.yml` runs every hour. When the index has changed it
-writes the catalog again, runs `check`, `build` and `verify`, commits the new
-catalog and publishes the verified holo to GitHub Pages. An app registered with
-the Prism registry appears here on the next run, with no hand edit.
+`.github/workflows/catalog.yml` runs every hour. When the index differs from
+the one the published store was built from (its `index.txt`), it writes the
+catalog again, runs `check`, `build` and `verify`, and publishes the verified
+holo to GitHub Pages. An app registered with the Prism registry appears here on
+the next run, with no hand edit. The `catalog.js` committed here is a snapshot
+for local runs; the published store carries its own.
 
 ## Run it
 

@@ -1,7 +1,9 @@
-# Keeps the store populated: reads the Prism registry's index, and when it has
-# changed, writes the catalog again, proves and builds the store, commits the
-# catalog and publishes the verified holo. A run whose gate fails publishes
-# nothing and commits nothing.
+# Keeps the store populated: reads the Prism registry's index, and when it
+# differs from the one the published store was built from, writes the catalog
+# again, proves and builds the store, and publishes the verified holo. The
+# published site carries index.txt, the SHA-256 of the index it was built from.
+# Nothing is committed (main takes changes only through pull requests), and a
+# run whose gate fails publishes nothing.
 name: catalog
 
 on:
@@ -12,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -36,7 +38,15 @@ jobs:
       - name: Read the index
         id: index
         run: |
-          if node tools/catalog.mjs --check; then echo "changed=false" >> "$GITHUB_OUTPUT"; else node tools/catalog.mjs; echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          current=$(curl -fsS https://registry.uor.foundation/index/current.json | jq -r .sha256)
+          published=$(curl -fsS "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/index.txt" | tr -d '[:space:]' || true)
+          echo "index $current, published ${published:-none}"
+          echo "sha=$current" >> "$GITHUB_OUTPUT"
+          if [ "$current" = "$published" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Write the catalog
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: node tools/catalog.mjs
 
       - name: Check, build and verify
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
@@ -45,20 +55,12 @@ jobs:
           npx -y prism-code@0.11.3 build --json > build.json
           npx -y prism-code@0.11.3 verify --json
 
-      - name: Commit the catalog
-        if: steps.index.outputs.changed == 'true'
-        run: |
-          git config user.name "prism-app-store catalog"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/view/catalog.js CONFORMANCE.md
-          git diff --cached --quiet || git commit -m "Catalog from the Prism index $(node -e 'console.log(/\"index\":\"(\w{12})/.exec(require("fs").readFileSync("app/view/catalog.js","utf8"))[1])')"
-          git push
-
       - name: Lay out the site
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
         run: |
           mkdir -p public
           cp -r app/.prism/site/. public/
+          node -e 'console.log(/"index":"([0-9a-f]{64})"/.exec(require("fs").readFileSync("app/view/catalog.js","utf8"))[1])' > public/index.txt
           node -e '
             const { summary } = JSON.parse(require("fs").readFileSync("build.json", "utf8"));
             const holo = "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/app.holo".toLowerCase();
