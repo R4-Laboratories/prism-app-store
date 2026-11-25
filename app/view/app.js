@@ -60,7 +60,12 @@ async function sorted(list) {
 
 // The pieces every view is made of.
 const icon = (app, size) => `<img src="${esc(app.icon)}" alt="" class="${size} rounded-xl border object-cover shrink-0">`;
-const open = (app, variant = 'secondary') => `<a data-slot="button" data-variant="${variant}" data-size="sm" class="rounded-full px-4" href="${esc(app.live)}" target="_blank" rel="noopener" aria-label="Open ${esc(app.name)}">Open</a>`;
+// Open runs the app in a holospace, by the SHA-256 the index names its holo by and where it is published: the
+// holospace takes the bytes only if they are that name. The holospace running this store opens it, in place or in
+// its host's window. An app the index names no holo for opens its own page instead.
+const HOLOSPACE = 'https://hologram-technologies.github.io/holospace-shell/space.html';
+const opens = (app) => (app.holo ? `${HOLOSPACE}#${new URLSearchParams({ app: `sha256:${app.holo.sha256}`, holo: app.holo.url })}` : app.live);
+const open = (app, variant = 'secondary') => `<a data-slot="button" data-variant="${variant}" data-size="sm" class="rounded-full px-4" href="${esc(opens(app))}" target="_blank" rel="noopener" aria-label="Open ${esc(app.name)}">Open</a>`;
 const glyph = (name) => ICONS[name] ?? OTHER;
 const heading = (text, to) => to
   ? `<h2><button type="button" class="inline-flex items-center gap-1 text-2xl font-display font-semibold tracking-tight cursor-pointer" data-category="${esc(to)}">${esc(text)}<span data-slot="icon" data-icon="chevron-right" class="text-muted-foreground" aria-hidden="true"></span></button></h2>`
