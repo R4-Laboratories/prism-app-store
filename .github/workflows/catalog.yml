@@ -61,12 +61,28 @@ jobs:
           mkdir -p public
           cp -r app/.prism/site/. public/
           node -e 'console.log(/"index":"([0-9a-f]{64})"/.exec(require("fs").readFileSync("app/view/catalog.js","utf8"))[1])' > public/index.txt
+          # The holo is served at its own address, holo/<blake3>.holo, and the page names that file. A page and a
+          # holo cached apart (Pages keeps each for ten minutes) can then never disagree: the old app.holo beside
+          # a new page made the holospace refuse the store after every rebuild. The holo the live page names now
+          # is carried into this site too, so a page cached before this deploy still finds its bytes.
           node -e '
-            const { summary } = JSON.parse(require("fs").readFileSync("build.json", "utf8"));
-            const holo = "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/app.holo".toLowerCase();
+            const fs = require("fs");
+            const { summary } = JSON.parse(fs.readFileSync("build.json", "utf8"));
+            const site = "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}".toLowerCase();
+            const hex = /^blake3:([0-9a-f]{64})$/.exec(summary.address)[1];
+            fs.mkdirSync("public/holo", { recursive: true });
+            fs.copyFileSync("public/app.holo", `public/holo/${hex}.holo`);
+            const holo = `${site}/holo/${hex}.holo`;
             const to = `https://hologram-technologies.github.io/holospace-shell/space.html#app=${summary.address}&holo=${encodeURIComponent(holo)}`;
-            require("fs").writeFileSync("public/index.html", `<!doctype html><meta charset="utf-8"><title>Prism App Store</title><meta http-equiv="refresh" content="0;url=${to}"><link rel="canonical" href="${to}"><p><a href="${to}">Open the Prism App Store</a></p>\n`);
+            fs.writeFileSync("public/index.html", `<!doctype html><meta charset="utf-8"><title>Prism App Store</title><meta http-equiv="refresh" content="0;url=${to}"><link rel="canonical" href="${to}"><p><a href="${to}">Open the Prism App Store</a></p>\n`);
+            fs.writeFileSync("current.txt", hex);
           '
+          live=$(curl -fsS "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" || true)
+          prev=$(printf '%s' "$live" | grep -oE 'app=blake3(:|%3A)[0-9a-f]{64}' | head -1 | grep -oE '[0-9a-f]{64}$' || true)
+          prev_holo=$(printf '%s' "$live" | grep -oE 'holo=[^"&]+' | head -1 | cut -d= -f2 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(decodeURIComponent(s.trim())))' || true)
+          if [ -n "$prev" ] && [ "$prev" != "$(cat current.txt)" ] && [ -n "$prev_holo" ]; then
+            curl -fsS "$prev_holo" -o "public/holo/$prev.holo" && echo "carried the live holo $prev" || echo "the live holo $prev could not be read"
+          fi
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
