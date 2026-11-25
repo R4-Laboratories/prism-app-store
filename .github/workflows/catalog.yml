@@ -1,0 +1,75 @@
+# Keeps the store populated: reads the Prism registry's index, and when it has
+# changed, writes the catalog again, proves and builds the store, commits the
+# catalog and publishes the verified holo. A run whose gate fails publishes
+# nothing and commits nothing.
+name: catalog
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read the index
+        id: index
+        run: |
+          if node tools/catalog.mjs --check; then echo "changed=false" >> "$GITHUB_OUTPUT"; else node tools/catalog.mjs; echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Check, build and verify
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: |
+          npx -y prism-code@0.11.3 check --json
+          npx -y prism-code@0.11.3 build --json > build.json
+          npx -y prism-code@0.11.3 verify --json
+
+      - name: Commit the catalog
+        if: steps.index.outputs.changed == 'true'
+        run: |
+          git config user.name "prism-app-store catalog"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/view/catalog.js CONFORMANCE.md
+          git diff --cached --quiet || git commit -m "Catalog from the Prism index $(node -e 'console.log(/\"index\":\"(\w{12})/.exec(require("fs").readFileSync("app/view/catalog.js","utf8"))[1])')"
+          git push
+
+      - name: Lay out the site
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: |
+          mkdir -p public
+          cp -r app/.prism/site/. public/
+          node -e '
+            const { summary } = JSON.parse(require("fs").readFileSync("build.json", "utf8"));
+            const holo = "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/app.holo".toLowerCase();
+            const to = `https://hologram-technologies.github.io/holospace-shell/space.html#app=${summary.address}&holo=${encodeURIComponent(holo)}`;
+            require("fs").writeFileSync("public/index.html", `<!doctype html><meta charset="utf-8"><title>Prism App Store</title><meta http-equiv="refresh" content="0;url=${to}"><link rel="canonical" href="${to}"><p><a href="${to}">Open the Prism App Store</a></p>\n`);
+          '
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        with:
+          path: public
+      - id: deploy
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        uses: actions/deploy-pages@v4

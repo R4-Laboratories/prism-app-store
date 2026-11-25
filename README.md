@@ -1,0 +1,68 @@
+# Prism App Store
+
+Every Prism app that verifies, in one place. Which apps are listed, and in what
+order, is decided by this app's own model, whose rules Lean's kernel proves.
+
+Built with `npx prism-code@latest init`, from the canonical
+[UOR Prism template](https://github.com/UOR-Foundation/template).
+
+## What the model proves
+
+The model is `app/src/Contract.lex.tex`. Its claims are registered in
+`model/ids.toml`, specified in `features/suites/store.feature`, and listed in
+the generated `CONFORMANCE.md`.
+
+| ID | Claim | Theorems |
+| --- | --- | --- |
+| AS-01 | An app is listed exactly when it declares at least one example and every one passes | `listed_needs_every_example`, `listed_needs_an_example`, `every_pass_is_listed` |
+| AS-02 | Apps are ordered by stars, then by examples; the order is antisymmetric and ties only identical keys | `more_stars_first`, `examples_break_star_ties`, `order_is_antisymmetric`, `tie_only_for_equal_keys` |
+| AS-03 | Any other request is answered `invalid request` | `accepts_exactly_a_request` |
+
+The protocol is plain text, every number six digits:
+
+```
+admit <passed> <total>                         -> listed | hidden
+order <stars> <examples> <stars> <examples>    -> first | second | tie
+anything else                                  -> invalid request
+```
+
+## How it stays populated
+
+A Prism View has no network wherever it runs, so the store cannot read the
+index itself. `tools/catalog.mjs` reads the
+[Prism registry's index](https://registry.uor.foundation/index/current.json)
+the way `<prism-frame>` does (the pointer, then the snapshot it names, used only
+when its SHA-256 matches) and writes `app/view/catalog.js`, carrying each app's
+icon and card as data. That file is data only; the page asks the model about
+every app.
+
+`.github/workflows/catalog.yml` runs every hour. When the index has changed it
+writes the catalog again, runs `check`, `build` and `verify`, commits the new
+catalog and publishes the verified holo to GitHub Pages. An app registered with
+the Prism registry appears here on the next run, with no hand edit.
+
+## Run it
+
+```sh
+node tools/catalog.mjs        # read the index into app/view/catalog.js
+npx prism-code check          # the model checks and every theorem is proved
+npx prism-code build          # write the holo and replay every vector
+npx prism-code verify         # judge what was built
+npx prism-code run            # serve it locally
+```
+
+## Known limits
+
+Inside a holospace, a View is sandboxed with no way to navigate its window, so
+the Open buttons work on the store's own page and under `prism-code run`, but
+not yet inside the holospace shell. The index's star counts and example tallies
+are the registry's report; the model decides from them, it does not re-run each
+app.
+
+## For coding agents
+
+[AGENTS.md](AGENTS.md) holds rules R1 to R6 and the order of work.
+[TEMPLATE-VERIFICATION.md](TEMPLATE-VERIFICATION.md) records this repository's
+gate and planted defects.
+
+Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
