@@ -36,6 +36,13 @@ when its SHA-256 matches) and writes `app/view/catalog.js`, carrying each app's
 icon and card as data. That file is data only; the page asks the model about
 every app.
 
+The index names no category, so the catalog reads one from each app's own name
+and first sentence (Finance, Games, Security and so on, else Utilities). An app
+whose icon is the template's default gets a mark of its own instead: a line
+glyph read the same way, or its initials, on a tile coloured by its
+fingerprint. Both are presentation. Which apps are listed, and their order,
+are only ever the model's answers.
+
 `.github/workflows/catalog.yml` runs every hour. When the index differs from
 the one the published store was built from (its `index.txt`), it writes the
 catalog again, runs `check`, `build` and `verify`, and publishes the verified
