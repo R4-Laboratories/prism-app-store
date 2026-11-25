@@ -217,7 +217,7 @@ document.addEventListener('focusin', (event) => { resting = !!event.target.close
 
 document.addEventListener('click', (event) => {
   const to = event.target.closest('[data-go]');
-  if (to) return go(to.dataset.go);
+  if (to) { event.preventDefault(); return go(to.dataset.go); }
   const dot = event.target.closest('[data-dot]');
   if (dot) return show(Number(dot.dataset.dot));
   if (event.target.closest('#back')) return back();
