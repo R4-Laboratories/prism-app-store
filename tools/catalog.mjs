@@ -18,6 +18,8 @@ const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const ICON_MAXIMUM = 64 * 1024;
 // The store's one line for each app (taglines.json), by its repository in lower case.
 const TAGLINES = JSON.parse(await readFile(new URL("./taglines.json", import.meta.url), "utf8"));
+// Apps the store does not list (withheld.json), by repository in lower case, each with its reason.
+const WITHHELD = JSON.parse(await readFile(new URL("./withheld.json", import.meta.url), "utf8"));
 const https = (u) => typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u);
 const nat = (n) => (Number.isInteger(n) && n >= 0 && n <= 999999 ? n : null);
 const text = (s, max) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -115,6 +117,7 @@ for (const app of index.apps ?? []) {
   const passed = nat(app.examples?.passed);
   const total = nat(app.examples?.total);
   if (passed === null || total === null) continue;
+  if (https(app.repository) && Object.hasOwn(WITHHELD, app.repository.toLowerCase())) continue;
   apps.push({
     name: text(app.name, 80),
     address: text(app.address, 80),
