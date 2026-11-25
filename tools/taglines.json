@@ -1,0 +1,19 @@
+{
+  "_": "The store's one line for each app, by its repository: what it does for you, in plain words. Presentation only, written by the store from the app's own description; an app with no line here shows its own first sentence.",
+  "https://github.com/r4-laboratories/uor-cs1.618": "A 5v5 tactical shooter in your browser",
+  "https://github.com/uor-foundation/community": "Answers UOR Foundation community decisions",
+  "https://github.com/humuhumu33/prism-legal-chess": "Chess that never allows an illegal move",
+  "https://github.com/humuhumu33/prism-leap-year": "Tells whether a year is a leap year",
+  "https://github.com/humuhumu33/prism-luhn": "Checks whether a card number is valid",
+  "https://github.com/humuhumu33/prism-marathon": "Plans today's marathon training session",
+  "https://github.com/humuhumu33/prism-must-i-file": "Tells you if you must file US taxes for 2026",
+  "https://github.com/humuhumu33/prism-payment-template-fit": "Approves or refuses a payment request",
+  "https://github.com/humuhumu33/prism-qualify-payment": "Approves payments by role and limit",
+  "https://github.com/afflom/prism-kat": "Answers a platform team's release decisions",
+  "https://github.com/humuhumu33/prism-rsvp-seat": "Confirms, waitlists or declines an RSVP seat",
+  "https://github.com/mitchuski/scroll-thread-check": "Finds which rule a sealed scroll breaks",
+  "https://github.com/humuhumu33/prism-qualify-shipping": "Chooses express or standard shipping",
+  "https://github.com/humuhumu33/prism-shipping-tier": "Chooses how an order ships",
+  "https://github.com/casey-allard/prism-app": "Finds policy files that drifted in a template repo",
+  "https://github.com/maurathat/verifiable-ai-business-model": "Verifiable oversight for AI work"
+}

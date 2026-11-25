@@ -8,13 +8,21 @@
 //   anything else                                  answer: invalid request
 // A tie is only ever two identical keys (Contract.tie_only_for_equal_keys); the page then keeps the fingerprints'
 // order, so the same index always shows the same page.
+//
+// The page: categories in a sidebar (a select on a phone), Discover with one feature, three stories and every app,
+// a page per category, search, and an app's own page. Spacing steps by the golden ratio, near enough in the system's
+// scale: 8, 12, 20, 32 and 48 px (gap-2, 3, 5, 8, 12), each about 1.6 times the last; the feature splits 3 to 5.
+// Nothing is cut: previews say an app's one line, whole, and its page says all it does.
 const { invoke } = globalThis.prism;
 const catalog = globalThis.catalog ?? { apps: [] };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const six = (n) => String(n).padStart(6, '0');
+// An app's opening sentence, whole, in the publisher's words; and its line: the store's few plain words for what it
+// does for you (catalog tagline), else that sentence. Previews say the line; the app's own page says everything.
 const first = (s) => { const t = String(s ?? '').split(/(?<=\.)\s/)[0].trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const line = (app) => app.tagline || first(app.purpose);
 const byKey = new Map(catalog.apps.map((app) => [app.fingerprint, app]));
 // Each category's icon, written out whole: the build bundles only the icons it finds named in the page's files.
 const ICONS = {
@@ -30,9 +38,10 @@ const ICONS = {
   Utilities: '<span data-slot="icon" data-icon="sliders-horizontal" aria-hidden="true"></span>',
 };
 const OTHER = '<span data-slot="icon" data-icon="grid-3x3" aria-hidden="true"></span>';
-const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const glyph = (name) => ICONS[name] ?? OTHER;
 let listed = [];
 let categories = [];
+let where = 'Discover';
 
 async function admitted(app) {
   const answer = await invoke(`admit ${six(app.passed)} ${six(app.total)}`);
@@ -58,182 +67,131 @@ async function sorted(list) {
   return [...out, ...left, ...right];
 }
 
-// The pieces every view is made of.
-const icon = (app, size) => `<img src="${esc(app.icon)}" alt="" class="${size} rounded-xl border object-cover shrink-0">`;
 // Open runs the app in a holospace, by the SHA-256 the index names its holo by and where it is published: the
 // holospace takes the bytes only if they are that name. The holospace running this store opens it, in place or in
 // its host's window. An app the index names no holo for opens its own page instead.
 const HOLOSPACE = 'https://hologram-technologies.github.io/holospace-shell/space.html';
 const opens = (app) => (app.holo ? `${HOLOSPACE}#${new URLSearchParams({ app: `sha256:${app.holo.sha256}`, holo: app.holo.url })}` : app.live);
-const open = (app, variant = 'secondary') => `<a data-slot="button" data-variant="${variant}" data-size="sm" class="rounded-full px-4" href="${esc(opens(app))}" target="_blank" rel="noopener" aria-label="Open ${esc(app.name)}">Open</a>`;
-const glyph = (name) => ICONS[name] ?? OTHER;
-const heading = (text, to) => to
-  ? `<h2><button type="button" class="inline-flex items-center gap-1 text-2xl font-display font-semibold tracking-tight cursor-pointer" data-category="${esc(to)}">${esc(text)}<span data-slot="icon" data-icon="chevron-right" class="text-muted-foreground" aria-hidden="true"></span></button></h2>`
-  : `<h2 class="text-2xl font-display font-semibold tracking-tight">${esc(text)}</h2>`;
+const open = (app, variant = 'secondary') => `<a data-slot="button" data-variant="${variant}" data-size="sm" class="rounded-full px-5 shrink-0" href="${esc(opens(app))}" target="_blank" rel="noopener" aria-label="Open ${esc(app.name)}">Open</a>`;
+const icon = (app, size) => `<img src="${esc(app.icon)}" alt="" class="${size} rounded-xl border object-cover shrink-0">`;
+const title = (text) => `<h1 class="font-display text-4xl font-bold tracking-display">${esc(text)}</h1>`;
+const heading = (text) => `<h2 class="text-2xl font-display font-semibold tracking-tight">${esc(text)}</h2>`;
 
+// A row: the icon, the name and its line, and Open. The rest of the row opens its page.
 function row(app) {
-  return `<div data-slot="item" role="listitem" class="px-0">
-    <button type="button" class="flex flex-1 min-w-0 items-center gap-3 text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
+  return `<div data-slot="item" role="listitem" class="items-start gap-3 px-0">
+    <button type="button" class="flex flex-1 min-w-0 items-start gap-3 text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
       ${icon(app, 'size-16')}
-      <div data-slot="item-content" class="min-w-0">
-        <div data-slot="item-title" class="text-base w-full min-w-0"><span class="block min-w-0 truncate">${esc(app.name)}</span></div>
-        <p data-slot="item-description" class="truncate">${esc(first(app.purpose))}</p>
-      </div>
+      <span class="grid min-w-0 gap-1">
+        <span class="text-base font-semibold text-pretty">${esc(app.name)}</span>
+        <span class="text-sm text-muted-foreground text-pretty">${esc(line(app))}</span>
+      </span>
     </button>
-    <div data-slot="item-actions">${open(app)}</div>
+    <div data-slot="item-actions" class="pt-3">${open(app)}</div>
   </div>`;
 }
-const rows = (list) => `<div data-slot="item-group" role="list" class="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">${list.map(row).join('')}</div>`;
+const rows = (list) => `<div data-slot="item-group" role="list" class="grid gap-x-8 gap-y-5 lg:grid-cols-2">${list.map(row).join('')}</div>`;
 
-function hero(apps) {
-  const slides = apps.map((app, i) => `<div class="grid items-center gap-8 md:grid-cols-5" data-slide="${i}"${i ? ' hidden' : ''}>
-      <div class="grid gap-3 md:col-span-2">
-        <p class="text-xs font-semibold uppercase tracking-caps text-brand">${esc(app.category)}</p>
+// The feature: one app at a time, copy and picture split 3 to 5, turning every 6 seconds.
+function feature(apps) {
+  const slides = apps.map((app, i) => `<div class="grid items-center gap-8 md:grid-cols-8" data-slide="${i}"${i ? ' hidden' : ''}>
+      <div class="grid content-center gap-3 md:col-span-3">
+        <p data-slot="eyebrow" class="text-brand">${esc(app.category)}</p>
         <h2 class="font-display text-4xl font-bold tracking-display text-balance">${esc(app.name)}</h2>
-        <p class="text-lg text-muted-foreground text-pretty line-clamp-3">${esc(first(app.purpose))}</p>
-        <div class="flex items-center gap-3 pt-2">${open(app, 'default')}<button type="button" data-slot="button" data-variant="ghost" data-size="sm" class="rounded-full" data-key="${esc(app.fingerprint)}">Details</button></div>
+        <p class="text-lg text-muted-foreground text-pretty">${esc(line(app))}</p>
+        <div class="pt-2">${open(app, 'default')}</div>
       </div>
-      <button type="button" class="md:col-span-3 cursor-pointer" data-key="${esc(app.fingerprint)}" aria-label="${esc(app.name)}">
-        ${app.card ? `<img src="${esc(app.card)}" alt="" class="w-full aspect-video rounded-xl border object-cover shadow-overlay">` : `<span class="grid w-full aspect-video place-items-center rounded-xl border bg-muted">${icon(app, 'size-24')}</span>`}
+      <button type="button" class="md:col-span-5 cursor-pointer" data-key="${esc(app.fingerprint)}" aria-label="${esc(app.name)}">
+        <span class="grid w-full aspect-video place-items-center rounded-xl bg-muted">${icon(app, 'size-24')}</span>
       </button>
     </div>`).join('');
-  const dots = apps.length > 1 ? `<div class="flex justify-center gap-2 pt-6" role="group" aria-label="Featured apps">${apps.map((app, i) => `<button type="button" class="size-2 rounded-full cursor-pointer ${i ? 'bg-foreground/20' : 'bg-foreground'}" data-dot="${i}" aria-label="${esc(app.name)}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : '';
-  return `<section data-slot="card" class="p-8 md:p-12" aria-roledescription="carousel" aria-label="Featured" id="hero">${slides}${dots}</section>`;
+  const dots = apps.length > 1 ? `<div class="flex justify-center gap-2 pt-5" role="group" aria-label="Featured apps">${apps.map((app, i) => `<button type="button" class="size-2 rounded-full cursor-pointer ${i ? 'bg-foreground/20' : 'bg-foreground'}" data-dot="${i}" aria-label="${esc(app.name)}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : '';
+  return `<section data-slot="card" class="p-8" aria-roledescription="carousel" aria-label="Featured" id="hero">${slides}${dots}</section>`;
 }
 
-function editorial(apps) {
-  return `<div class="grid gap-5 md:grid-cols-3">${apps.map((app) => `<button type="button" class="grid gap-3 content-start text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
-      ${app.card ? `<img src="${esc(app.card)}" alt="" class="w-full aspect-video rounded-xl border object-cover">` : `<span class="grid w-full aspect-video place-items-center rounded-xl border bg-muted">${icon(app, 'size-16')}</span>`}
-      <p class="text-xs font-semibold uppercase tracking-caps text-muted-foreground">${esc(app.category)}</p>
-      <h3 class="text-xl font-semibold leading-snug">${esc(app.name)}</h3>
-      <p class="text-muted-foreground line-clamp-2">${esc(first(app.purpose))}</p>
-    </button>`).join('')}</div>`;
+// Three stories: the app's mark on a quiet panel, its category, name and line, and Open. The rest opens its page.
+function stories(apps) {
+  return `<div class="grid gap-8 md:grid-cols-3">${apps.map((app) => `<div class="grid gap-2 content-start">
+      <button type="button" class="grid gap-2 content-start text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
+        <span class="grid w-full aspect-video place-items-center rounded-xl bg-muted">${icon(app, 'size-16')}</span>
+        <p data-slot="eyebrow" class="pt-2">${esc(app.category)}</p>
+        <h3 class="text-xl font-semibold text-pretty">${esc(app.name)}</h3>
+        <p class="text-muted-foreground text-pretty">${esc(line(app))}</p>
+      </button>
+      <div class="pt-2">${open(app)}</div>
+    </div>`).join('')}</div>`;
 }
 
-function tiles() {
-  return `<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${categories.map(([name, apps]) => `<button type="button" data-slot="card" class="flex-row items-center gap-3 p-5 cursor-pointer text-start" data-category="${esc(name)}">
-      <span class="grid size-10 place-items-center rounded-lg bg-muted">${glyph(name)}</span>
-      <span class="grid flex-1 min-w-0"><span class="font-semibold truncate">${esc(name)}</span><span class="text-sm text-muted-foreground">${apps.length} app${apps.length === 1 ? '' : 's'}</span></span>
-      <span data-slot="icon" data-icon="chevron-right" class="text-muted-foreground" aria-hidden="true"></span>
-    </button>`).join('')}</div>`;
-}
-
-// The views: Discover, one per category, and an app's own page over them.
-function draw() {
+// The sidebar and the phone's select: Discover, then every category with its icon. Where you are is marked.
+function navigation() {
   const names = ['Discover', ...categories.map(([name]) => name)];
-  $('categories').setAttribute('role', 'tablist');
-  $('categories').innerHTML = names.map((name, i) => `<button data-slot="tabs-trigger" type="button" role="tab" id="tab-${slug(name)}" aria-controls="panel-${slug(name)}" class="gap-2" data-state="${i ? 'inactive' : 'active'}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${glyph(name)}${esc(name)}</button>`).join('');
-  const discover = `<div data-slot="tabs-content" id="panel-discover" class="grid gap-12 pt-8">
-      <h1 class="font-display text-5xl font-bold tracking-display">Discover</h1>
-      ${hero(listed.slice(0, 3))}
-      ${listed.length > 3 ? editorial(listed.slice(3, 6)) : ''}
-      <section class="grid gap-5">${heading('Top apps')}${rows(listed)}</section>
-      <section class="grid gap-5">${heading('Browse by category')}${tiles()}</section>
-    </div>`;
-  const panels = categories.map(([name, apps]) => `<div data-slot="tabs-content" id="panel-${slug(name)}" class="grid gap-8 pt-8" hidden>
-      <header class="grid gap-1"><h1 class="font-display text-5xl font-bold tracking-display">${esc(name)}</h1><p class="text-muted-foreground">${apps.length} app${apps.length === 1 ? '' : 's'}</p></header>
-      ${rows(apps)}
-    </div>`).join('');
-  $('panels').innerHTML = discover + panels;
-  for (const panel of $('panels').children) { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', panel.id.replace('panel-', 'tab-')); }
+  $('nav').innerHTML = names.map((name) => `<li data-slot="sidebar-menu-item"><button type="button" data-slot="sidebar-menu-button" data-go="${esc(name)}"${name === where ? ' data-active="true" aria-current="page"' : ''}>${glyph(name)}<span>${esc(name)}</span></button></li>`).join('');
+  $('pick').innerHTML = names.map((name) => `<option value="${esc(name)}"${name === where ? ' selected' : ''}>${esc(name)}</option>`).join('');
 }
 
-// The category tabs are drawn after the page loads, so the store switches them itself: one selected, its panel
-// shown, and the arrow keys, Home and End moving between them as a tab list does.
-function selectTab(trigger, focus = false) {
-  for (const t of $('categories').children) {
-    const on = t === trigger;
-    t.dataset.state = on ? 'active' : 'inactive';
-    t.setAttribute('aria-selected', String(on));
-    t.tabIndex = on ? 0 : -1;
-    $(t.getAttribute('aria-controls')).hidden = !on;
+function go(name) {
+  where = name;
+  $('search').value = '';
+  $('search-small').value = '';
+  if (name === 'Discover') {
+    $('view').innerHTML = `${title('Discover')}
+      ${feature(listed.slice(0, 3))}
+      ${listed.length > 3 ? stories(listed.slice(3, 6)) : ''}
+      <section class="grid gap-5">${heading('Every app')}${rows(listed)}</section>`;
+  } else {
+    const apps = categories.find(([n]) => n === name)?.[1] ?? [];
+    $('view').innerHTML = `${title(name)}${rows(apps)}`;
   }
-  closeMore();
-  fitTabs();
-  if (focus) (trigger.hidden ? $('more') : trigger).focus();
-}
-
-// No sideways scrolling: the tabs that fit the row are shown, in order, and the rest wait under More at its end.
-// When the chosen tab is one of those, More says its name, so where you are is always in sight. Measured again
-// whenever the row's width changes: a wider window or a folded sidebar brings tabs back.
-function fitTabs() {
-  const row = $('tab-row');
-  const tabs = [...$('categories').children];
-  if (!tabs.length) return;
-  for (const t of tabs) t.hidden = false;
-  $('more').hidden = false;
-  const room = row.clientWidth - $('more').offsetWidth - 8;
-  const gap = 4;
-  let used = 0;
-  const away = [];
-  for (const t of tabs) {
-    used += t.offsetWidth + gap;
-    if (used > room) away.push(t);
-  }
-  if (!away.length) { $('more').hidden = true; return; }
-  for (const t of away) t.hidden = true;
-  const chosen = away.find((t) => t.getAttribute('aria-selected') === 'true');
-  $('more-label').textContent = chosen ? chosen.textContent.trim() : 'More';
-  $('more').dataset.variant = chosen ? 'secondary' : 'ghost';
-  $('more-menu').innerHTML = away.map((t) => `<button type="button" role="menuitem" data-slot="button" data-variant="ghost" data-size="sm" class="justify-start gap-2" data-tab="${t.id}">${t.innerHTML}</button>`).join('');
-}
-function closeMore() { $('more-menu').hidden = true; $('more').setAttribute('aria-expanded', 'false'); }
-function toggleMore() {
-  const open = $('more-menu').hidden;
-  $('more-menu').hidden = !open;
-  $('more').setAttribute('aria-expanded', String(open));
-  if (open) $('more-menu').querySelector('button')?.focus();
-}
-
-function showCategory(name) {
-  closeApp();
-  const trigger = [...$('categories').children].find((b) => b.getAttribute('aria-controls') === `panel-${slug(name)}`);
-  if (trigger) selectTab(trigger);
+  navigation();
   scrollTo({ top: 0 });
 }
 
+// Search, as you type: by name, maker, category or what the app does, in the model's order.
+function find(text) {
+  const q = text.trim().toLowerCase();
+  if (!q) return go(where);
+  const hits = listed.filter((app) => [app.name, app.owner, app.category, app.purpose].some((f) => String(f ?? '').toLowerCase().includes(q)));
+  $('view').innerHTML = `${title(`Results for “${text.trim()}”`)}${hits.length ? rows(hits) : '<div data-slot="empty"><h3>No app matches</h3><p>Try a name, a maker or what you want to do.</p></div>'}`;
+}
+
+// An app's own page: its line, its facts in one row, all it says it does, and its guarantee.
 let backTo = null;
 function openApp(app) {
   backTo = scrollY;
   const kb = app.holo?.bytes ? Math.max(1, Math.round(app.holo.bytes / 1024)) : null;
   let cells = 0;
   // A thin line between facts, none before the first.
-  const fact = (label, value, caption) => { const edge = cells++ ? "border-l" : ""; return `<div class="grid gap-1 px-5 text-center min-w-0 ${edge}"><p class="text-xs font-medium uppercase tracking-caps text-muted-foreground-subtle">${label}</p><p class="text-2xl font-semibold tabular-nums truncate">${value}</p><p class="text-sm text-muted-foreground truncate">${caption}</p></div>`; };
-  $('app').innerHTML = `
+  const fact = (label, value) => { const edge = cells++ ? 'border-l' : ''; return `<div class="grid gap-1 px-5 text-center min-w-0 ${edge}"><p data-slot="eyebrow">${label}</p><p class="text-xl font-semibold tabular-nums">${value}</p></div>`; };
+  $('view').innerHTML = `
     <div><button type="button" data-slot="button" data-variant="ghost" data-size="sm" id="back"><span data-slot="icon" data-icon="chevron-left" aria-hidden="true"></span>Back</button></div>
     <header class="flex flex-wrap items-center gap-8">
       ${icon(app, 'size-24')}
-      <div class="grid flex-1 gap-1 min-w-0">
-        <h1 id="app-name" class="font-display text-4xl font-bold tracking-display">${esc(app.name)}</h1>
-        <p class="text-lg text-muted-foreground">${esc(first(app.purpose))}</p>
+      <div class="grid flex-1 gap-2 min-w-0">
+        <h1 class="font-display text-4xl font-bold tracking-display text-balance">${esc(app.name)}</h1>
+        <p class="text-lg text-muted-foreground text-pretty">${esc(line(app))}</p>
         <div class="flex items-center gap-3 pt-3">${open(app, 'default')}<span data-slot="status" data-tone="success">Verified</span></div>
       </div>
     </header>
-    <div class="grid grid-cols-2 gap-y-5 border-t border-b py-5 md:grid-cols-5">
-      ${fact('Stars', app.stars, 'on GitHub')}
-      ${fact('Tests', `${app.passed}/${app.total}`, 'pass')}
-      ${fact('Category', `<button type="button" class="cursor-pointer" data-category="${esc(app.category)}">${glyph(app.category)}</button>`, esc(app.category))}
-      ${fact('Developer', `<span data-slot="icon" data-icon="user" aria-hidden="true"></span>`, esc(app.owner || 'unknown'))}
-      ${fact('Size', kb ?? '–', kb ? 'KB' : '')}
+    <div class="grid grid-cols-2 gap-y-5 border-t border-b py-5 md:grid-cols-4">
+      ${fact('Category', esc(app.category))}
+      ${fact('Examples', `${app.passed} of ${app.total}`)}
+      ${fact('Maker', esc(app.owner || '–'))}
+      ${fact('Size', kb ? `${kb} KB` : '–')}
     </div>
     <section class="grid gap-3 max-w-prose">${heading('About')}<p class="text-muted-foreground text-pretty">${esc(app.purpose)}</p></section>
-    ${app.proposition ? `<section class="grid gap-3 max-w-prose">${heading('Guarantee')}<div data-slot="card" class="p-5"><p class="text-pretty">${esc(app.proposition)}</p></div></section>` : ''}
-    ${app.card ? `<section class="grid gap-3">${heading('Preview')}<img src="${esc(app.card)}" alt="${esc(app.name)}" class="w-full max-w-2xl aspect-video rounded-xl border object-cover"></section>` : ''}
+    ${app.proposition ? `<section class="grid gap-3 max-w-prose">${heading('Guarantee')}<p class="text-pretty">${esc(app.proposition)}</p></section>` : ''}
     ${app.repository ? `<p><a data-slot="button" data-variant="link" class="p-0" href="${esc(app.repository)}" target="_blank" rel="noopener">Source code<span data-slot="icon" data-icon="arrow-up-right" aria-hidden="true"></span></a></p>` : ''}`;
-  $('browse').hidden = true;
-  $('app').hidden = false;
   scrollTo({ top: 0 });
   $('back').focus();
 }
-function closeApp() {
-  if ($('app').hidden) return;
-  $('app').hidden = true;
-  $('browse').hidden = false;
-  if (backTo !== null) scrollTo({ top: backTo });
+function back() {
+  const y = backTo;
+  go(where);
+  if (y !== null) scrollTo({ top: y });
 }
 
-// The featured carousel turns every 6 seconds, rests while it is pointed at or focused, and never moves for a
-// reader who asks for reduced motion.
+// The feature turns every 6 seconds, rests while it is pointed at or focused, and never moves for a reader who asks
+// for reduced motion.
 let slide = 0;
 let resting = false;
 function show(i) {
@@ -250,7 +208,7 @@ function show(i) {
 }
 setInterval(() => {
   const hero = $('hero');
-  if (!hero || resting || !$('app').hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!hero || resting || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const count = hero.querySelectorAll('[data-slide]').length;
   if (count > 1) show((slide + 1) % count);
 }, 6000);
@@ -258,31 +216,17 @@ document.addEventListener('pointerover', (event) => { resting = !!event.target.c
 document.addEventListener('focusin', (event) => { resting = !!event.target.closest('#hero'); });
 
 document.addEventListener('click', (event) => {
-  if (event.target.closest('#more')) return toggleMore();
-  const pick = event.target.closest('[data-tab]');
-  if (pick) { closeApp(); return selectTab($(pick.dataset.tab), true); }
-  if (!event.target.closest('#more-menu')) closeMore();
-  const tab = event.target.closest('[data-slot="tabs-trigger"]');
-  if (tab) { closeApp(); return selectTab(tab); }
+  const to = event.target.closest('[data-go]');
+  if (to) return go(to.dataset.go);
   const dot = event.target.closest('[data-dot]');
   if (dot) return show(Number(dot.dataset.dot));
-  if (event.target.closest('#back')) return closeApp();
-  const to = event.target.closest('[data-category]');
-  if (to) return showCategory(to.dataset.category);
+  if (event.target.closest('#back')) return back();
   const key = event.target.closest('[data-key]');
   if (key && byKey.has(key.dataset.key)) openApp(byKey.get(key.dataset.key));
 });
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') { if (!$('more-menu').hidden) { closeMore(); return $('more').focus(); } return closeApp(); }
-  const tab = event.target.closest?.('[data-slot="tabs-trigger"]');
-  if (!tab) return;
-  const all = [...$('categories').children];
-  const at = all.indexOf(tab);
-  const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: all.length - 1 }[event.key];
-  if (to === undefined) return;
-  event.preventDefault();
-  selectTab(all[(to + all.length) % all.length], true);
-});
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && $('back')) back(); });
+for (const box of ['search', 'search-small']) $(box).addEventListener('input', (event) => find(event.target.value));
+$('pick').addEventListener('change', (event) => go(event.target.value));
 
 (async () => {
   try {
@@ -292,7 +236,7 @@ document.addEventListener('keydown', (event) => {
     const groups = new Map();
     for (const app of listed) groups.set(app.category, [...(groups.get(app.category) ?? []), app]);
     categories = [...groups];
-    if (listed.length) { draw(); fitTabs(); new ResizeObserver(() => fitTabs()).observe($("tab-row")); }
+    if (listed.length) go('Discover');
     else $('state').innerHTML = '<div data-slot="empty"><h3>No apps yet</h3><p>Apps appear here once the Prism registry has checked them.</p></div>';
   } catch (error) {
     $('state').innerHTML = `<div data-slot="alert" data-variant="destructive" role="alert"><p data-slot="alert-title">The store could not list its apps</p><p data-slot="alert-description">${esc(error.message)}</p></div>`;
