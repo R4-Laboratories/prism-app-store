@@ -15,7 +15,7 @@
 <body>
   <div data-slot="app">
     <div data-slot="split" class="min-h-screen">
-      <nav data-slot="sidebar" aria-label="Browse" class="hidden md:flex flex-col gap-5 p-5 sticky top-0 h-screen">
+      <nav data-slot="sidebar" aria-label="Browse" class="hidden md:flex flex-col gap-5 p-5 sticky top-0 h-screen bg-transparent">
         <a data-slot="brand" href="#discover" data-go="Discover"><span data-slot="brand-mark" aria-hidden="true"><span data-slot="icon" data-icon="store"></span></span><span data-slot="brand-name">Prism App Store</span></a>
         <input data-slot="sidebar-input" type="search" id="search" placeholder="Search" aria-label="Search apps" autocomplete="off" spellcheck="false">
         <ul data-slot="sidebar-menu" id="nav" class="grid gap-1"></ul>
