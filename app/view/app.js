@@ -141,14 +141,22 @@ function navigation() {
   $('pick').innerHTML = names.map((name) => `<option value="${esc(name)}"${name === where ? ' selected' : ''}>${esc(name)}</option>`).join('');
 }
 
+// The feature: these three, in this order, as far as the store shows them, by repository name (whoever publishes
+// it); the first three apps otherwise. The stories under it are the next four apps, the feature's left out.
+const FEATURED = ['prism-serpent', 'uor-cs1.618', 'frontiers-and-foundations'];
+const featured = () => {
+  const picks = FEATURED.map((repo) => shown.find((app) => (app.repository ?? '').toLowerCase().split('/').pop() === repo)).filter(Boolean);
+  return picks.length ? picks : listed.slice(0, 3);
+};
+
 function go(name) {
   where = name;
   $('search').value = '';
   $('search-small').value = '';
   if (name === 'Discover') {
     $('view').innerHTML = `${title('Discover')}
-      ${feature(listed.slice(0, 3))}
-      ${listed.length > 3 ? stories(listed.slice(3, 7)) : ''}
+      ${feature(featured())}
+      ${stories(listed.filter((app) => !featured().includes(app)).slice(0, 4))}
       <section class="grid gap-5">${heading('Every app')}${rows(shown)}</section>`;
   } else {
     const apps = categories.find(([n]) => n === name)?.[1] ?? [];
