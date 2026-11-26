@@ -108,11 +108,11 @@ const rows = (list) => `<div data-slot="item-group" role="list" class="grid gap-
 function feature(apps) {
   const slides = apps.map((app, i) => `<div class="relative w-full overflow-hidden rounded-xl border" data-slide="${i}"${i ? ' hidden' : ''}>
       <button type="button" class="relative block w-full aspect-video cursor-pointer" data-key="${esc(app.fingerprint)}" aria-label="${esc(app.name)}">${cover(app, 'size-24')}</button>
-      <div class="md:absolute bottom-0 left-0 right-0 flex items-end justify-between gap-5 p-5 md:p-8 bg-card border-t">
+      <div class="lg:absolute bottom-0 left-0 right-0 flex items-end justify-between gap-5 p-5 lg:p-8 bg-card border-t">
         <button type="button" class="grid gap-2 min-w-0 text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
           <span data-slot="eyebrow" class="text-brand">${esc(app.category)}</span>
-          <span class="font-display text-2xl md:text-4xl font-bold tracking-display text-balance">${esc(app.name)}</span>
-          <span class="md:text-lg text-muted-foreground text-pretty line-clamp-2">${esc(line(app))}</span>
+          <span class="font-display text-2xl lg:text-4xl font-bold tracking-display text-balance">${esc(app.name)}</span>
+          <span class="lg:text-lg text-muted-foreground text-pretty line-clamp-2">${esc(line(app))}</span>
         </button>
         ${open(app, 'default')}
       </div>

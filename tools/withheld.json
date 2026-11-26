@@ -1,6 +1,5 @@
 {
   "_": "Apps the store does not list, by repository in lower case, with the reason. They stay in the Prism registry; the store's choice is only what it shows. For now it shows only apps with a working interface of their own: no kernels, nothing blank, no bare request forms.",
-  "https://github.com/r4-laboratories/uor-cs1.618": "Advertised as a browser shooter; its holo is a decision model, so the app cannot be played in a holospace.",
   "https://github.com/humuhumu33/prism-payment-template-fit": "Duplicates Payment Approval (prism-qualify-payment).",
   "https://github.com/humuhumu33/prism-shipping-tier": "Duplicates Shipping Method (prism-qualify-shipping).",
   "https://github.com/casey-allard/prism-app": "A template conformance test, not an app for people.",
