@@ -1,4 +1,5 @@
-# Keeps the store populated: reads the Prism registry's index, and when it
+# Keeps the store populated: reads the Prism registry's index (UOR-Foundation/prism-registry, which finds and
+# verifies every app made with `npx prism-code@latest init`), and when it
 # differs from the one the published store was built from, writes the catalog
 # again, proves and builds the store, and publishes the verified holo. The
 # published site carries index.txt, the SHA-256 of the index it was built from.
@@ -8,10 +9,13 @@ name: catalog
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "*/10 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
+  # The registry can ask for a refresh the moment its index changes.
+  repository_dispatch:
+    types: [prism-registry-index]
 
 permissions:
   contents: read
@@ -38,7 +42,7 @@ jobs:
       - name: Read the index
         id: index
         run: |
-          current=$(curl -fsS https://registry.uor.foundation/index/current.json | jq -r .sha256)
+          current=$(curl -fsS https://uor-foundation.github.io/prism-registry/index/current.json | jq -r .sha256)
           published=$(curl -fsS "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/index.txt" | tr -d '[:space:]' || true)
           echo "index $current, published ${published:-none}"
           echo "sha=$current" >> "$GITHUB_OUTPUT"

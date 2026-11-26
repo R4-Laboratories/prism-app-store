@@ -12,7 +12,9 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
-const POINTER = "https://registry.uor.foundation/index/current.json";
+// The Prism registry (UOR-Foundation/prism-registry): every app made with `npx prism-code@latest init`, found on
+// GitHub, rebuilt from source, verified and addressed by BLAKE3. Its index pointer has the shape this file reads.
+const POINTER = "https://uor-foundation.github.io/prism-registry/index/current.json";
 const OUT = new URL("../app/view/catalog.js", import.meta.url);
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const ICON_MAXIMUM = 64 * 1024;

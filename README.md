@@ -30,7 +30,9 @@ anything else                                  -> invalid request
 
 A Prism View has no network wherever it runs, so the store cannot read the
 index itself. `tools/catalog.mjs` reads the
-[Prism registry's index](https://registry.uor.foundation/index/current.json)
+[Prism registry's index](https://uor-foundation.github.io/prism-registry/index/current.json)
+([UOR-Foundation/prism-registry](https://github.com/UOR-Foundation/prism-registry): every app made with
+`npx prism-code@latest init`, found on GitHub, rebuilt from source, verified and addressed by BLAKE3)
 the way `<prism-frame>` does (the pointer, then the snapshot it names, used only
 when its SHA-256 matches) and writes `app/view/catalog.js`, carrying each app's
 icon as data, and the store's one line for it (`tools/taglines.json`, by its
@@ -44,11 +46,12 @@ glyph read the same way, or its initials, on a tile coloured by its
 fingerprint. Both are presentation. Which apps are listed, and their order,
 are only ever the model's answers.
 
-`.github/workflows/catalog.yml` runs every hour. When the index differs from
+`.github/workflows/catalog.yml` runs every ten minutes, and on a `prism-registry-index` dispatch. When the index differs from
 the one the published store was built from (its `index.txt`), it writes the
 catalog again, runs `check`, `build` and `verify`, and publishes the verified
-holo to GitHub Pages. An app registered with the Prism registry appears here on
-the next run, with no hand edit. The `catalog.js` committed here is a snapshot
+holo to GitHub Pages. Every app made with `npx prism-code@latest init` appears here once the
+registry has verified it (it runs every fifteen minutes), with no hand edit and
+nothing to add to the app. The `catalog.js` committed here is a snapshot
 for local runs; the published store carries its own.
 
 ## Run it
