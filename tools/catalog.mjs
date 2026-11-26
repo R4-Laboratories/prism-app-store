@@ -129,10 +129,12 @@ for (const app of index.apps ?? []) {
     address: text(app.address, 80),
     owner: text(app.owner, 60),
     purpose: text(app.purpose, 600),
-    tagline: text(https(app.repository) ? TAGLINES[app.repository.toLowerCase()] : "", 80),
+    tagline: text(TAGLINES[(https(app.upstream) ? app.upstream : app.repository ?? "").toLowerCase()] ?? "", 80),
     proposition: text(app.proposition, 400),
     live: app.live,
     repository: https(app.repository) ? app.repository : "",
+    // A fork standing in for its upstream is listed and categorised as the upstream.
+    ...(https(app.upstream) ? { upstream: app.upstream } : {}),
     fingerprint: app.fingerprint,
     holo: /^[0-9a-f]{64}$/.test(app.holo?.sha256 ?? "") && https(app.holo?.url) ? { sha256: app.holo.sha256, url: app.holo.url, bytes: nat(app.holo.bytes) ?? 0 } : null,
     passed,
@@ -141,12 +143,15 @@ for (const app of index.apps ?? []) {
     // The template's own icon (…/icons/icon-192.png, as the holospace frame's TEMPLATE_ICON reads it) is no app's.
     icon: TEMPLATE_ICON.test(https(app.icon) ? new URL(app.icon).pathname : "") ? null : await image(app.icon, ICON_MAXIMUM),
   });
-  apps.at(-1).category = CATEGORY[app.repository?.toLowerCase()] ?? categoryOf(apps.at(-1));
+  apps.at(-1).category = CATEGORY[(https(app.upstream) ? app.upstream : app.repository)?.toLowerCase()] ?? categoryOf(apps.at(-1));
 }
 apps.sort((a, b) => a.fingerprint.localeCompare(b.fingerprint));
 // The unverified games, in the file's order after every verified app. Each is keyed by its repository, never by a
 // fingerprint, since it has no holo; the page labels it Not verified and opens its own site.
-const external = EXTERNAL.filter((game) => https(game.live) && https(game.repository)).map((game) => ({
+// A game the registry already lists, from its own repository or from a fork standing in for it (upstream), runs in
+// the holospace like any other app, so it is no longer shown here.
+const hosted = new Set((index.apps ?? []).flatMap((app) => [app.repository, app.upstream]).filter(https).map((u) => u.toLowerCase()));
+const external = EXTERNAL.filter((game) => https(game.live) && https(game.repository) && !hosted.has(game.repository.toLowerCase())).map((game) => ({
   name: text(game.name, 80),
   owner: text(game.owner, 60),
   purpose: text(game.purpose, 600),
