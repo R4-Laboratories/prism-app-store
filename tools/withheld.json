@@ -3,5 +3,6 @@
   "https://github.com/r4-laboratories/uor-cs1.618": "Advertised as a browser shooter; its holo is a decision model, so the app cannot be played in a holospace.",
   "https://github.com/humuhumu33/prism-payment-template-fit": "Duplicates Payment Approval (prism-qualify-payment).",
   "https://github.com/humuhumu33/prism-shipping-tier": "Duplicates Shipping Method (prism-qualify-shipping).",
-  "https://github.com/casey-allard/prism-app": "A template conformance test, not an app for people."
+  "https://github.com/casey-allard/prism-app": "A template conformance test, not an app for people.",
+  "https://github.com/maurathat/verifiable-ai-business-model": "Its source is not public (the repository answers 404), so its code cannot be shown in the IDE."
 }
