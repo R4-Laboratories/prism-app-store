@@ -22,6 +22,10 @@ const ICON_MAXIMUM = 64 * 1024;
 const TAGLINES = JSON.parse(await readFile(new URL("./taglines.json", import.meta.url), "utf8"));
 // Apps the store does not list (withheld.json), by repository in lower case, each with its reason.
 const WITHHELD = JSON.parse(await readFile(new URL("./withheld.json", import.meta.url), "utf8"));
+// Each app's category (categories.json), by repository in lower case; an app with none gets one read from its words.
+const CATEGORY = JSON.parse(await readFile(new URL("./categories.json", import.meta.url), "utf8"));
+// Playable games shown without verification, because they publish no holo yet (external.json).
+const EXTERNAL = JSON.parse(await readFile(new URL("./external.json", import.meta.url), "utf8")).games;
 const https = (u) => typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u);
 const nat = (n) => (Number.isInteger(n) && n >= 0 && n <= 999999 ? n : null);
 const text = (s, max) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -137,16 +141,32 @@ for (const app of index.apps ?? []) {
     // The template's own icon (…/icons/icon-192.png, as the holospace frame's TEMPLATE_ICON reads it) is no app's.
     icon: TEMPLATE_ICON.test(https(app.icon) ? new URL(app.icon).pathname : "") ? null : await image(app.icon, ICON_MAXIMUM),
   });
-  apps.at(-1).category = categoryOf(apps.at(-1));
+  apps.at(-1).category = CATEGORY[app.repository?.toLowerCase()] ?? categoryOf(apps.at(-1));
 }
 apps.sort((a, b) => a.fingerprint.localeCompare(b.fingerprint));
-markAll(apps);
+// The unverified games, in the file's order after every verified app. Each is keyed by its repository, never by a
+// fingerprint, since it has no holo; the page labels it Not verified and opens its own site.
+const external = EXTERNAL.filter((game) => https(game.live) && https(game.repository)).map((game) => ({
+  name: text(game.name, 80),
+  owner: text(game.owner, 60),
+  purpose: text(game.purpose, 600),
+  tagline: text(game.tagline, 80),
+  live: game.live,
+  repository: game.repository,
+  fingerprint: `external:${game.repository.toLowerCase()}`,
+  external: true,
+  holo: null,
+  category: CATEGORY[game.repository.toLowerCase()] ?? "Games",
+  icon: null,
+}));
+markAll([...apps, ...external]);
 
 const catalog = {
   index: pointer.sha256,
   registry: POINTER,
   rejected: Number.isInteger(index.rejected) ? index.rejected : Array.isArray(index.rejected) ? index.rejected.length : 0,
   apps,
+  external,
 };
 await writeFile(OUT, `// Written by tools/catalog.mjs from the Prism registry's index. Do not edit; run it again.\nglobalThis.catalog = Object.freeze(${JSON.stringify(catalog)});\n`);
-console.log(`catalog: ${apps.length} apps from index ${pointer.sha256}, ${apps.filter((a) => a.icon).length} icons, ${catalog.rejected} rejected`);
+console.log(`catalog: ${apps.length} apps and ${external.length} unverified games from index ${pointer.sha256}, ${apps.filter((a) => a.icon).length} icons, ${catalog.rejected} rejected`);

@@ -1,0 +1,37 @@
+{
+  "_": "Playable games the store shows without verifying them, because they publish no Prism holo yet. Each opens its own site in a new tab and is labelled Not verified. Once a game publishes a verified holo, the registry lists it and its line here is removed.",
+  "games": [
+    {
+      "name": "Prism Serpent: Neon Sovereign",
+      "owner": "afflom",
+      "repository": "https://github.com/afflom/prism-serpent",
+      "live": "https://afflom.github.io/prism-serpent/",
+      "tagline": "Neon serpent arenas and an open world",
+      "purpose": "Command an articulated prismatic serpent across competitive neon arenas and five open-world monolith biomes."
+    },
+    {
+      "name": "KARST: Zero Horizon",
+      "owner": "afflom",
+      "repository": "https://github.com/afflom/karst-zero",
+      "live": "https://afflom.github.io/karst-zero/",
+      "tagline": "Isometric tactical skirmish and campaign",
+      "purpose": "A 2.5D isometric tactical skirmish and orbital campaign wargame, thirty cycles after the Zero Horizon blackout."
+    },
+    {
+      "name": "Frontiers and Foundations",
+      "owner": "afflom",
+      "repository": "https://github.com/afflom/frontiers-and-foundations",
+      "live": "https://afflom.github.io/frontiers-and-foundations/",
+      "tagline": "An open-world expedition adventure",
+      "purpose": "An open-world adventure: take up a Wayfarer's commission and begin a new expedition across a failing frontier."
+    },
+    {
+      "name": "Verdant Resonance",
+      "owner": "afflom",
+      "repository": "https://github.com/afflom/verdant-resonance",
+      "live": "https://afflom.github.io/verdant-resonance/",
+      "tagline": "Grow a garden that sings as you walk",
+      "purpose": "A living harmonic garden where every footstep, breeze and blossom awakens sound."
+    }
+  ]
+}

@@ -23,7 +23,9 @@ const six = (n) => String(n).padStart(6, '0');
 // does for you (catalog tagline), else that sentence. Previews say the line; the app's own page says everything.
 const first = (s) => { const t = String(s ?? '').split(/(?<=\.)\s/)[0].trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 const line = (app) => app.tagline || first(app.purpose);
-const byKey = new Map(catalog.apps.map((app) => [app.fingerprint, app]));
+// The unverified games (catalog.external) are shown after every listed app, labelled so; the model lists only verified apps.
+const external = catalog.external ?? [];
+const byKey = new Map([...catalog.apps, ...external].map((app) => [app.fingerprint, app]));
 // Each category's icon, written out whole: the build bundles only the icons it finds named in the page's files.
 const ICONS = {
   Discover: '<span data-slot="icon" data-icon="sparkles" aria-hidden="true"></span>',
@@ -36,10 +38,13 @@ const ICONS = {
   Security: '<span data-slot="icon" data-icon="shield-check" aria-hidden="true"></span>',
   Community: '<span data-slot="icon" data-icon="users" aria-hidden="true"></span>',
   Utilities: '<span data-slot="icon" data-icon="sliders-horizontal" aria-hidden="true"></span>',
+  Education: '<span data-slot="icon" data-icon="graduation-cap" aria-hidden="true"></span>',
+  Productivity: '<span data-slot="icon" data-icon="layout-dashboard" aria-hidden="true"></span>',
 };
 const OTHER = '<span data-slot="icon" data-icon="grid-3x3" aria-hidden="true"></span>';
 const glyph = (name) => ICONS[name] ?? OTHER;
 let listed = [];
+let shown = [];
 let categories = [];
 let where = 'Discover';
 
@@ -84,7 +89,7 @@ function row(app) {
     <button type="button" class="flex flex-1 min-w-0 items-start gap-3 text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
       ${icon(app, 'size-16')}
       <span class="grid min-w-0 gap-1">
-        <span class="text-base font-semibold text-pretty">${esc(app.name)}</span>
+        <span class="text-base font-semibold text-pretty">${esc(app.name)}${app.external ? ' <span class="text-xs font-normal text-muted-foreground">· Not verified</span>' : ''}</span>
         <span class="text-sm text-muted-foreground text-pretty line-clamp-2 min-h-10">${esc(line(app))}</span>
       </span>
     </button>
@@ -138,7 +143,7 @@ function go(name) {
     $('view').innerHTML = `${title('Discover')}
       ${feature(listed.slice(0, 3))}
       ${listed.length > 3 ? stories(listed.slice(3, 6)) : ''}
-      <section class="grid gap-5">${heading('Every app')}${rows(listed)}</section>`;
+      <section class="grid gap-5">${heading('Every app')}${rows(shown)}</section>`;
   } else {
     const apps = categories.find(([n]) => n === name)?.[1] ?? [];
     $('view').innerHTML = `${title(name)}${rows(apps)}`;
@@ -151,7 +156,7 @@ function go(name) {
 function find(text) {
   const q = text.trim().toLowerCase();
   if (!q) return go(where);
-  const hits = listed.filter((app) => [app.name, app.owner, app.category, app.purpose].some((f) => String(f ?? '').toLowerCase().includes(q)));
+  const hits = shown.filter((app) => [app.name, app.owner, app.category, app.purpose].some((f) => String(f ?? '').toLowerCase().includes(q)));
   $('view').innerHTML = `${title(`Results for “${text.trim()}”`)}${hits.length ? rows(hits) : '<div data-slot="empty"><h3>No app matches</h3><p>Try a name, a maker or what you want to do.</p></div>'}`;
 }
 
@@ -170,12 +175,12 @@ function openApp(app) {
       <div class="grid flex-1 gap-2 min-w-0">
         <h1 class="font-display text-4xl font-bold tracking-display text-balance">${esc(app.name)}</h1>
         <p class="text-lg text-muted-foreground text-pretty">${esc(line(app))}</p>
-        <div class="flex items-center gap-3 pt-3">${open(app, 'default')}<span data-slot="status" data-tone="success">Verified</span></div>
+        <div class="flex items-center gap-3 pt-3">${open(app, 'default')}${app.external ? '<span data-slot="status" data-tone="warning">Not verified</span>' : '<span data-slot="status" data-tone="success">Verified</span>'}</div>
       </div>
     </header>
     <div class="grid grid-cols-2 gap-y-5 border-t border-b py-5 md:grid-cols-4">
       ${fact('Category', esc(app.category))}
-      ${fact('Examples', `${app.passed} of ${app.total}`)}
+      ${fact('Examples', app.external ? '–' : `${app.passed} of ${app.total}`)}
       ${fact('Maker', esc(app.owner || '–'))}
       ${fact('Size', kb ? `${kb} KB` : '–')}
     </div>
@@ -235,7 +240,8 @@ $('pick').addEventListener('change', (event) => go(event.target.value));
     listed = await sorted(catalog.apps.filter((_, i) => answers[i]));
     // Categories in the order their best app holds, each keeping the model's order within it.
     const groups = new Map();
-    for (const app of listed) groups.set(app.category, [...(groups.get(app.category) ?? []), app]);
+    shown = [...listed, ...external];
+    for (const app of shown) groups.set(app.category, [...(groups.get(app.category) ?? []), app]);
     categories = [...groups];
     if (listed.length) go('Discover');
     else $('state').innerHTML = '<div data-slot="empty"><h3>No apps yet</h3><p>Apps appear here once the Prism registry has checked them.</p></div>';

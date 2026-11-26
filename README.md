@@ -39,7 +39,13 @@ icon as data, and the store's one line for it (`tools/taglines.json`, by its
 repository; an app with none shows its own first sentence). That file is data
 only; the page asks the model about every app.
 
-The index names no category, so the catalog reads one from each app's own name
+What the store shows is curated in three data files under `tools/`. `withheld.json` names apps it does not list, each with
+its reason. For now it lists only apps with a working interface of their own: no kernels, nothing that opens
+blank, no bare request forms. `categories.json` names each listed app's category. `external.json` names playable
+games that publish no Prism holo yet. They are shown after every verified app, labelled Not verified, and open their
+own site. None of this changes what the model decides about verified apps.
+
+An app missing from `categories.json` gets a category read from its own name
 and first sentence (Finance, Games, Security and so on, else Utilities). An app
 whose icon is the template's default gets a mark of its own instead: a line
 glyph read the same way, or its initials, on a tile coloured by its
