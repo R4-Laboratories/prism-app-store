@@ -21,6 +21,8 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  # To list this run's artifacts before the deploy looks for the site.
+  actions: read
 
 concurrency:
   group: catalog
@@ -107,6 +109,20 @@ jobs:
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
         with:
           path: public
+      # deploy-pages looks the site's artifact up once and fails when GitHub's listing has not caught up with the
+      # upload ("no artifacts named github-pages" a second after uploading it). So the listing is asked every 5 s,
+      # for up to two minutes, before the deploy; past that the deploy goes ahead and reports as before.
+      - name: Wait until GitHub lists the uploaded site
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            listed=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq '.total_count' || echo 0)
+            if [ "${listed:-0}" -ge 1 ]; then echo "the site is listed after $(( (i - 1) * 5 )) s"; sleep 5; exit 0; fi
+            sleep 5
+          done
+          echo "::warning::GitHub did not list the site's artifact within two minutes; deploying anyway"
       - id: deploy
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
         uses: actions/deploy-pages@v4
