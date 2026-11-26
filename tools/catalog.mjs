@@ -11,6 +11,7 @@
 //        node tools/catalog.mjs --check    exit 1 when the index has changed
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import { captureCovers, coverKey } from "./covers.mjs";
 
 // The Prism registry (UOR-Foundation/prism-registry): every app made with `npx prism-code@latest init`, found on
 // GitHub, rebuilt from source, verified and addressed by BLAKE3. Its index pointer has the shape this file reads.
@@ -165,6 +166,9 @@ const external = EXTERNAL.filter((game) => https(game.live) && https(game.reposi
   icon: null,
 }));
 markAll([...apps, ...external]);
+// Each app's cover: a picture of it running (tools/covers.mjs). --no-capture uses only the covers already kept.
+const covers = await captureCovers([...apps, ...external], { open: !process.argv.includes("--no-capture") });
+for (const app of [...apps, ...external]) app.cover = covers.get(coverKey(app)) ?? null;
 
 const catalog = {
   index: pointer.sha256,
@@ -174,4 +178,4 @@ const catalog = {
   external,
 };
 await writeFile(OUT, `// Written by tools/catalog.mjs from the Prism registry's index. Do not edit; run it again.\nglobalThis.catalog = Object.freeze(${JSON.stringify(catalog)});\n`);
-console.log(`catalog: ${apps.length} apps and ${external.length} unverified games from index ${pointer.sha256}, ${apps.filter((a) => a.icon).length} icons, ${catalog.rejected} rejected`);
+console.log(`catalog: ${apps.length} apps and ${external.length} unverified games (${[...apps, ...external].filter((a) => a.cover).length} covers) from index ${pointer.sha256}, ${apps.filter((a) => a.icon).length} icons, ${catalog.rejected} rejected`);

@@ -39,6 +39,11 @@ icon as data, and the store's one line for it (`tools/taglines.json`, by its
 repository; an app with none shows its own first sentence). That file is data
 only; the page asks the model about every app.
 
+Each app's cover is a picture of it running, taken by `tools/covers.mjs` with no hand in it. The workflow opens
+every listed app in the holospace in headless Chromium, exactly as the store opens it, and pictures it once it has
+drawn. Covers are kept by each holo's SHA-256, so only a new or changed app is pictured again. An app that never
+draws keeps its icon. The feature and the stories show covers, and every line is held to two rows.
+
 What the store shows is curated in three data files under `tools/`. `withheld.json` names apps it does not list, each with
 its reason. For now it lists only apps with a working interface of their own: no kernels, nothing that opens
 blank, no bare request forms. `categories.json` names each listed app's category. `external.json` names playable

@@ -1,5 +1,5 @@
 {
-  "_": "Playable games the store shows without verifying them, because they publish no Prism holo yet. Each opens its own site in a new tab and is labelled Not verified. Once a game publishes a verified holo, the registry lists it and its line here is removed.",
+  "_": "Playable games the store shows without verifying them, because they publish no Prism holo yet. Each opens its own site in a new tab and is labelled Not verified. Empty for now: the store shows only apps the Prism registry indexes. Once a game publishes a verified holo, the registry lists it and it needs no line here.",
   "games": [
     {
       "name": "Prism Serpent: Neon Sovereign",
@@ -24,14 +24,6 @@
       "live": "https://afflom.github.io/frontiers-and-foundations/",
       "tagline": "An open-world expedition adventure",
       "purpose": "An open-world adventure: take up a Wayfarer's commission and begin a new expedition across a failing frontier."
-    },
-    {
-      "name": "Verdant Resonance",
-      "owner": "afflom",
-      "repository": "https://github.com/afflom/verdant-resonance",
-      "live": "https://afflom.github.io/verdant-resonance/",
-      "tagline": "Grow a garden that sings as you walk",
-      "purpose": "A living harmonic garden where every footstep, breeze and blossom awakens sound."
     }
   ]
 }

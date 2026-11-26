@@ -12,3 +12,7 @@
 
 # What prism-code records about the last check and build, per machine.
 **/session.json
+
+# Covers are captured by tools/covers.mjs and kept in the workflow's cache, not in the repository.
+covers/
+node_modules/

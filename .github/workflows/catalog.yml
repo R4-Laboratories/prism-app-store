@@ -48,6 +48,21 @@ jobs:
           echo "sha=$current" >> "$GITHUB_OUTPUT"
           if [ "$current" = "$published" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
 
+      # Covers (tools/covers.mjs): each app opened in the holospace in headless Chromium and pictured once it has
+      # drawn. They are kept by the holo's SHA-256, so an unchanged app is never opened again; the cache carries them
+      # from run to run.
+      - uses: actions/cache@v4
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        with:
+          path: covers
+          key: covers-${{ github.run_id }}
+          restore-keys: covers-
+      - name: Install the cover camera
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
       - name: Write the catalog
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
         run: node tools/catalog.mjs

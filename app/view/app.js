@@ -79,6 +79,11 @@ const HOLOSPACE = 'https://hologram-technologies.github.io/holospace-shell/space
 const opens = (app) => (app.holo ? `${HOLOSPACE}#${new URLSearchParams({ app: `sha256:${app.holo.sha256}`, holo: app.holo.url })}` : app.live);
 const open = (app, variant = 'secondary') => `<a data-slot="button" data-variant="${variant}" data-size="sm" class="rounded-full px-5 shrink-0" href="${esc(opens(app))}" target="_blank" rel="noopener" aria-label="Open ${esc(app.name)}">Open</a>`;
 const icon = (app, size) => `<img src="${esc(app.icon)}" alt="" class="${size} rounded-xl border object-cover shrink-0">`;
+// An app's cover: a picture of it running (tools/covers.mjs), filling its box; an app with none shows its icon on a
+// quiet panel instead.
+const cover = (app, size) => (app.cover
+  ? `<img src="${esc(app.cover)}" alt="" class="absolute inset-0 size-full object-cover">`
+  : `<span class="absolute inset-0 grid place-items-center bg-muted">${icon(app, size)}</span>`);
 const title = (text) => `<h1 class="font-display text-4xl font-bold tracking-display">${esc(text)}</h1>`;
 const heading = (text) => `<h2 class="text-2xl font-display font-semibold tracking-tight">${esc(text)}</h2>`;
 
@@ -98,31 +103,32 @@ function row(app) {
 }
 const rows = (list) => `<div data-slot="item-group" role="list" class="grid gap-x-8 gap-y-5 lg:grid-cols-2">${list.map(row).join('')}</div>`;
 
-// The feature: one app at a time, copy and picture split 3 to 5, turning every 6 seconds.
+// The feature: one app at a time, its cover filling the card and its category, name, line and Open on a panel
+// across the cover's foot (below it on a phone, where the panel would hide it), turning every 6 seconds.
 function feature(apps) {
-  const slides = apps.map((app, i) => `<div class="grid items-center gap-8 md:grid-cols-8" data-slide="${i}"${i ? ' hidden' : ''}>
-      <div class="grid content-center gap-3 md:col-span-3">
-        <p data-slot="eyebrow" class="text-brand">${esc(app.category)}</p>
-        <h2 class="font-display text-4xl font-bold tracking-display text-balance">${esc(app.name)}</h2>
-        <p class="text-lg text-muted-foreground text-pretty">${esc(line(app))}</p>
-        <div class="pt-2">${open(app, 'default')}</div>
+  const slides = apps.map((app, i) => `<div class="relative w-full overflow-hidden rounded-xl border" data-slide="${i}"${i ? ' hidden' : ''}>
+      <button type="button" class="relative block w-full aspect-video cursor-pointer" data-key="${esc(app.fingerprint)}" aria-label="${esc(app.name)}">${cover(app, 'size-24')}</button>
+      <div class="md:absolute bottom-0 left-0 right-0 flex items-end justify-between gap-5 p-5 md:p-8 bg-card border-t">
+        <button type="button" class="grid gap-2 min-w-0 text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
+          <span data-slot="eyebrow" class="text-brand">${esc(app.category)}</span>
+          <span class="font-display text-2xl md:text-4xl font-bold tracking-display text-balance">${esc(app.name)}</span>
+          <span class="md:text-lg text-muted-foreground text-pretty line-clamp-2">${esc(line(app))}</span>
+        </button>
+        ${open(app, 'default')}
       </div>
-      <button type="button" class="md:col-span-5 cursor-pointer" data-key="${esc(app.fingerprint)}" aria-label="${esc(app.name)}">
-        <span class="grid w-full aspect-video place-items-center rounded-xl bg-muted">${icon(app, 'size-24')}</span>
-      </button>
     </div>`).join('');
   const dots = apps.length > 1 ? `<div class="flex justify-center gap-2 pt-5" role="group" aria-label="Featured apps">${apps.map((app, i) => `<button type="button" class="size-2 rounded-full cursor-pointer ${i ? 'bg-foreground/20' : 'bg-foreground'}" data-dot="${i}" aria-label="${esc(app.name)}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : '';
-  return `<section data-slot="card" class="p-8" aria-roledescription="carousel" aria-label="Featured" id="hero">${slides}${dots}</section>`;
+  return `<section aria-roledescription="carousel" aria-label="Featured" id="hero">${slides}${dots}</section>`;
 }
 
-// Three stories: the app's mark on a quiet panel, its category, name and line, and Open. The rest opens its page.
+// Four stories: the app's cover, its category, name and line (two rows, always), and Open. The rest opens its page.
 function stories(apps) {
-  return `<div class="grid gap-8 md:grid-cols-3">${apps.map((app) => `<div class="grid gap-2 content-start">
+  return `<div class="grid gap-8 md:grid-cols-2 lg:grid-cols-4">${apps.map((app) => `<div class="grid gap-2 content-start">
       <button type="button" class="grid gap-2 content-start text-start cursor-pointer" data-key="${esc(app.fingerprint)}">
-        <span class="grid w-full aspect-video place-items-center rounded-xl bg-muted">${icon(app, 'size-16')}</span>
+        <span class="relative block w-full aspect-video overflow-hidden rounded-xl">${cover(app, 'size-16')}</span>
         <p data-slot="eyebrow" class="pt-2">${esc(app.category)}</p>
-        <h3 class="text-xl font-semibold text-pretty">${esc(app.name)}</h3>
-        <p class="text-muted-foreground text-pretty">${esc(line(app))}</p>
+        <h3 class="text-xl font-semibold truncate">${esc(app.name)}</h3>
+        <p class="text-muted-foreground text-pretty line-clamp-2 min-h-12">${esc(line(app))}</p>
       </button>
       <div class="pt-2">${open(app)}</div>
     </div>`).join('')}</div>`;
@@ -142,7 +148,7 @@ function go(name) {
   if (name === 'Discover') {
     $('view').innerHTML = `${title('Discover')}
       ${feature(listed.slice(0, 3))}
-      ${listed.length > 3 ? stories(listed.slice(3, 6)) : ''}
+      ${listed.length > 3 ? stories(listed.slice(3, 7)) : ''}
       <section class="grid gap-5">${heading('Every app')}${rows(shown)}</section>`;
   } else {
     const apps = categories.find(([n]) => n === name)?.[1] ?? [];
@@ -174,7 +180,7 @@ function openApp(app) {
       ${icon(app, 'size-24')}
       <div class="grid flex-1 gap-2 min-w-0">
         <h1 class="font-display text-4xl font-bold tracking-display text-balance">${esc(app.name)}</h1>
-        <p class="text-lg text-muted-foreground text-pretty">${esc(line(app))}</p>
+        <p class="text-lg text-muted-foreground text-pretty line-clamp-2">${esc(line(app))}</p>
         <div class="flex items-center gap-3 pt-3">${open(app, 'default')}${app.external ? '<span data-slot="status" data-tone="warning">Not verified</span>' : '<span data-slot="status" data-tone="success">Verified</span>'}</div>
       </div>
     </header>
@@ -184,6 +190,7 @@ function openApp(app) {
       ${fact('Maker', esc(app.owner || '–'))}
       ${fact('Size', kb ? `${kb} KB` : '–')}
     </div>
+    ${app.cover ? `<section class="grid gap-3">${heading('Preview')}<span class="relative block w-full aspect-video overflow-hidden rounded-xl border">${cover(app, 'size-24')}</span></section>` : ''}
     <section class="grid gap-3 max-w-prose">${heading('About')}<p class="text-muted-foreground text-pretty">${esc(app.purpose)}</p></section>
     ${app.proposition ? `<section class="grid gap-3 max-w-prose">${heading('Guarantee')}<p class="text-pretty">${esc(app.proposition)}</p></section>` : ''}
     ${app.repository ? `<p><a data-slot="button" data-variant="link" class="p-0" href="${esc(app.repository)}" target="_blank" rel="noopener">Source code<span data-slot="icon" data-icon="arrow-up-right" aria-hidden="true"></span></a></p>` : ''}`;
