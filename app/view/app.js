@@ -18,11 +18,9 @@ const catalog = globalThis.catalog ?? { apps: [] };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const six = (n) => String(n).padStart(6, '0');
-// An app's opening sentence, whole, in the publisher's words; and its line: the store's few plain words for what it
-// does for you (catalog tagline), else that sentence. Previews say the line; the app's own page says everything.
-const first = (s) => { const t = String(s ?? '').split(/(?<=\.)\s/)[0].trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
-const line = (app) => app.tagline || first(app.purpose);
+// An app's opening sentence and its line, and what Discover shows first (discover.js, shared with the featured list
+// the store publishes). Previews say the line; the app's own page says everything.
+const { first, line, choose } = globalThis.discover;
 // The unverified games (catalog.external) are shown after every listed app, labelled so; the model lists only verified apps.
 const external = catalog.external ?? [];
 const byKey = new Map([...catalog.apps, ...external].map((app) => [app.fingerprint, app]));
@@ -46,31 +44,8 @@ const glyph = (name) => ICONS[name] ?? OTHER;
 let listed = [];
 let shown = [];
 let categories = [];
+let picked = { feature: [], stories: [] };
 let where = 'Discover';
-
-async function admitted(app) {
-  const answer = await invoke(`admit ${six(app.passed)} ${six(app.total)}`);
-  if (answer !== 'listed' && answer !== 'hidden') throw new Error(answer);
-  return answer === 'listed';
-}
-
-async function before(a, b) {
-  const answer = await invoke(`order ${six(a.stars)} ${six(a.total)} ${six(b.stars)} ${six(b.total)}`);
-  if (answer === 'first') return true;
-  if (answer === 'second') return false;
-  if (answer === 'tie') return a.fingerprint < b.fingerprint;
-  throw new Error(answer);
-}
-
-// Merge sort, so the page asks the model about n log n pairs and nothing else decides the order.
-async function sorted(list) {
-  if (list.length < 2) return list;
-  const middle = list.length >> 1;
-  const [left, right] = [await sorted(list.slice(0, middle)), await sorted(list.slice(middle))];
-  const out = [];
-  while (left.length && right.length) out.push((await before(left[0], right[0])) ? left.shift() : right.shift());
-  return [...out, ...left, ...right];
-}
 
 // Open runs the app in a holospace, by the SHA-256 the index names its holo by and where it is published: the
 // holospace takes the bytes only if they are that name. The holospace running this store opens it, in place or in
@@ -141,22 +116,14 @@ function navigation() {
   $('pick').innerHTML = names.map((name) => `<option value="${esc(name)}"${name === where ? ' selected' : ''}>${esc(name)}</option>`).join('');
 }
 
-// The feature: these three, in this order, as far as the store shows them, by repository name (whoever publishes
-// it); the first three apps otherwise. The stories under it are the next four apps, the feature's left out.
-const FEATURED = ['prism-serpent', 'uor-cs1.618', 'frontiers-and-foundations'];
-const featured = () => {
-  const picks = FEATURED.map((repo) => shown.find((app) => (app.repository ?? '').toLowerCase().split('/').pop() === repo)).filter(Boolean);
-  return picks.length ? picks : listed.slice(0, 3);
-};
-
 function go(name) {
   where = name;
   $('search').value = '';
   $('search-small').value = '';
   if (name === 'Discover') {
     $('view').innerHTML = `${title('Discover')}
-      ${feature(featured())}
-      ${stories(listed.filter((app) => !featured().includes(app)).slice(0, 4))}
+      ${feature(picked.feature)}
+      ${stories(picked.stories)}
       <section class="grid gap-5">${heading('Every app')}${rows(shown)}</section>`;
   } else {
     const apps = categories.find(([n]) => n === name)?.[1] ?? [];
@@ -251,11 +218,12 @@ $('pick').addEventListener('change', (event) => go(event.target.value));
 
 (async () => {
   try {
-    const answers = await Promise.all(catalog.apps.map(admitted));
-    listed = await sorted(catalog.apps.filter((_, i) => answers[i]));
+    // Which apps are listed and in what order, the feature and the stories: discover.js, asking the model.
+    picked = await choose(invoke, catalog);
+    ({ listed } = picked);
     // Categories in the order their best app holds, each keeping the model's order within it.
     const groups = new Map();
-    shown = [...listed, ...external];
+    ({ shown } = picked);
     for (const app of shown) groups.set(app.category, [...(groups.get(app.category) ?? []), app]);
     categories = [...groups];
     if (listed.length) go('Discover');

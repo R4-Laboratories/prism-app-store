@@ -44,6 +44,11 @@ every listed app in the holospace in headless Chromium, exactly as the store ope
 drawn. Covers are kept by each holo's SHA-256, so only a new or changed app is pictured again. An app that never
 draws keeps its icon. The feature and the stories show covers, and every line is held to two rows.
 
+What Discover shows first, the feature and then the stories, is published beside the store as `featured.json`, with
+each pick's cover in `covers/`, so a page outside the store can show the same apps; Foundry's Home shows the first
+four. `tools/featured.mjs` writes it after each build by asking the holo that build made, through
+`app/view/discover.js`, the same file the store's page runs. Nothing chooses an app twice.
+
 What the store shows is curated in three data files under `tools/`. `withheld.json` names apps it does not list, each with
 its reason. For now it lists only apps with a working interface of their own: no kernels, nothing that opens
 blank, no bare request forms. `categories.json` names each listed app's category. `external.json` names playable

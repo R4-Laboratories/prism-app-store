@@ -32,6 +32,9 @@ jobs:
   refresh:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # The one prism-code the store is checked, built and verified with, and whose run answers for featured.json.
+      PRISM_CODE: prism-code@0.11.3
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -72,9 +75,9 @@ jobs:
       - name: Check, build and verify
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
         run: |
-          npx -y prism-code@0.11.3 check --json
-          npx -y prism-code@0.11.3 build --json > build.json
-          npx -y prism-code@0.11.3 verify --json
+          npx -y "$PRISM_CODE" check --json
+          npx -y "$PRISM_CODE" build --json > build.json
+          npx -y "$PRISM_CODE" verify --json
 
       - name: Lay out the site
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
@@ -104,6 +107,11 @@ jobs:
           if [ -n "$prev" ] && [ "$prev" != "$(cat current.txt)" ] && [ -n "$prev_holo" ]; then
             curl -fsS "$prev_holo" -o "public/holo/$prev.holo" && echo "carried the live holo $prev" || echo "the live holo $prev could not be read"
           fi
+
+      # What Discover shows first, as the model this run built answers it (tools/featured.mjs), for Foundry's Home.
+      - name: Write the featured list
+        if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: node tools/featured.mjs public public/app.holo
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.index.outputs.changed == 'true' || github.event_name != 'schedule'
